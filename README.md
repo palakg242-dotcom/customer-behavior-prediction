@@ -207,3 +207,58 @@ One-time buyers are split by recency; repeat customers are clustered with K-Mean
 - Recall is easy to reach when 56% of customers churn; precision should be read alongside it.
 - No clear seasonal segment was found in this data.
 - Next purchase category is in the feature table but is not modeled.
+
+## Week 3: Deep learning, anomaly detection and explainability
+
+### Neural networks next to the classical models (validation split, all customers)
+
+| Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
+| --- | --- | --- | --- | --- | --- |
+| XGBoost | 0.736 | 0.712 | 0.897 | 0.794 | 0.814 |
+| Random Forest | 0.749 | 0.787 | 0.762 | 0.774 | 0.813 |
+| LightGBM | 0.752 | 0.753 | 0.834 | 0.791 | 0.807 |
+| LSTM | 0.734 | 0.741 | 0.814 | 0.776 | 0.803 |
+| ANN | 0.733 | 0.747 | 0.796 | 0.771 | 0.802 |
+| Logistic Regression | 0.725 | 0.781 | 0.713 | 0.746 | 0.796 |
+| Decision Tree | 0.736 | 0.778 | 0.747 | 0.762 | 0.793 |
+| KNN | 0.730 | 0.742 | 0.800 | 0.770 | 0.782 |
+
+- ANN (PyTorch): 2 hidden layers (64, 32), batch normalization, dropout 0.3, L2 weight decay, early stopping on validation loss (best epoch 21).
+- LSTM: the last 20 orders of each customer before the cutoff date (amount, gap in days, items, days to cutoff, category mix). The order counts match the feature table's frequency for 100% of customers.
+- The selection rule from Week 2, applied to this larger table, still picks XGBoost as the production model.
+
+### Test split (789 customers, used once for the ANN, LSTM and autoencoder)
+
+| Model | Subset | Precision | Recall | ROC-AUC |
+| --- | --- | --- | --- | --- |
+| XGBoost | all customers | 0.721 | 0.906 | 0.804 |
+| ANN | all customers | 0.767 | 0.812 | 0.805 |
+| LSTM | all customers | 0.759 | 0.814 | 0.809 |
+| XGBoost | recency <= 180 | 0.617 | 0.748 | 0.802 |
+| ANN | recency <= 180 | 0.727 | 0.554 | 0.824 |
+| LSTM | recency <= 180 | 0.695 | 0.516 | 0.817 |
+
+With 789 customers the ROC-AUC has an uncertainty of roughly +/-0.03, so the three models are not clearly different. The production model stays XGBoost because it was chosen on the validation split, before the test split was used. XGBoost reaches a higher recall and a lower precision at the 0.5 cut-off. The recency <= 180 group has only about 415 customers. Choosing the cut-off from the business cost of missed churners versus unnecessary offers is left as future work.
+
+The errors of the ANN and the LSTM overlap strongly with those of XGBoost (error correlation 0.70 and 0.73 on validation), which suggests that the hard customers are hard for every model.
+
+### Anomaly detection (autoencoder)
+
+Unsupervised autoencoder on 8 spending-pattern features (395 parameters). Customers with a reconstruction error above the 99th percentile of the training errors (threshold 0.536) are flagged for manual review. Settings are in the `anomaly` section of `config/config.yaml`.
+
+- Flag rate: 1.01% (train), 0.89% (validation), 1.39% (test, 11 of 789 customers). 55 of 5,256 customers are flagged overall; the list is in `data/processed/customer_anomalies.csv`.
+- There are no fraud labels, so the threshold was checked with synthetic anomalies on validation customers. A spend 10 times larger was caught 66.5% of the time, 5 times larger 11.2%, 2 times larger 1.1%. The threshold finds large deviations only; it gives a short list for review, not proof of fraud.
+
+### Explainability (XGBoost)
+
+- SHAP: `engagement_score` and `recency_days` are the two dominant features (mean |SHAP| about 0.21 each, about three times the next feature). SHAP values add up to the model's probability (largest difference 1e-7). Plots and tables are in `docs/`.
+- LIME agrees with SHAP for the low-risk and high-risk examples (top-5 overlap 5 and 4, same direction for all shared features). For the borderline customer they agree less (overlap 3) and LIME's local fit is weak (R-squared 0.20), so SHAP is the more reliable of the two.
+- `seasonal_concentration` ranks third in SHAP but is almost flat in the partial dependence plot. Every customer with a single order has a value of 1.0, and about 90% of the customers at 1.0 have a single order, so the model mostly uses it as a marker for one-order customers (churn about 78%), not as a seasonality signal.
+- `data/processed/customer_explanations.csv` has a plain-language explanation for each customer (911 high, 3,571 moderate and 774 low risk; thresholds in the `explanation` section of `config/config.yaml`). Probabilities of training customers are in-sample (see the `split` column).
+
+### Limitations
+
+- One cutoff date and one 90-day window; no test across time periods.
+- The neural networks did not beat the tree models on about 5,000 customers.
+- `seasonal_concentration` is a weak feature design (see above); a cleaner version would leave it undefined for one-order customers.
+- The anomaly threshold is conservative and was checked only on synthetic anomalies.

@@ -94,7 +94,7 @@ def run() -> dict[str, Any]:
         try:
             shap.plots.force(base[i], values[i], x.iloc[i], matplotlib=True, show=False)
             _save_current_figure(f"shap_force_{label}.png")
-        except Exception as exc:  # the force plot is the fussiest SHAP plot
+        except Exception as exc:  # noqa: BLE001
             plt.close("all")
             print(
                 f"(force plot for {label} skipped: {type(exc).__name__}; "
