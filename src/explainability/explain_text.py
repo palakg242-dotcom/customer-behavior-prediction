@@ -76,7 +76,7 @@ def describe_feature(name: str, value: float) -> str:
 
 
 def explain_customer(
-    customer_id: int,
+    customer_id: int | None,
     proba: float,
     base_proba: float,
     drivers: list[dict[str, Any]],
@@ -88,8 +88,9 @@ def explain_customer(
         f"({'raises' if d['shap'] > 0 else 'lowers'} the risk)"
         for d in drivers
     ]
+    subject = "This customer" if customer_id is None else f"Customer {customer_id}"
     return (
-        f"Customer {customer_id} has a {risk_level(proba, cfg)} churn risk "
+        f"{subject} has a {risk_level(proba, cfg)} churn risk "
         f"({proba:.0%}; the average customer is at {base_proba:.0%}). "
         f"Main reasons: {'; '.join(reasons)}. "
         "These are patterns the model uses, not proven causes."

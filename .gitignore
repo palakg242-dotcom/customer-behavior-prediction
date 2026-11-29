@@ -22,3 +22,5 @@ data/interim/*
 
 # Notebook checkpoints
 .ipynb_checkpoints/
+
+*.db

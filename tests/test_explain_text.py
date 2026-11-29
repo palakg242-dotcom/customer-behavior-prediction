@@ -58,3 +58,9 @@ def test_full_seasonal_concentration_is_not_described_as_seasonality() -> None:
     assert describe_feature("seasonal_concentration", 0.73) == (
         "73% of the purchases fall in a single month"
     )
+
+
+def test_explanation_without_a_customer_id_says_this_customer() -> None:
+    drivers = [{"feature": "recency_days", "value": 10.0, "shap": -0.2}]
+    text = explain_customer(None, 0.31, 0.565, drivers, CFG)
+    assert text.startswith("This customer has a low churn risk (31%")
