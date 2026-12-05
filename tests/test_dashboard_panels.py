@@ -163,6 +163,13 @@ def test_unreachable_api_gives_instructions_to_start_it() -> None:
     with pytest.raises(api_client.ApiError) as error:
         api_client.predict_customer({}, "http://127.0.0.1:9", session)
     assert "uvicorn api.main:app" in str(error.value)
+    assert "ConnectionError: refused" in str(error.value)  # the real reason is shown
+
+
+def test_a_system_proxy_is_not_used_for_an_api_on_this_computer() -> None:
+    assert api_client.is_local("http://127.0.0.1:8000/predict")
+    assert api_client.is_local("http://localhost:8000")
+    assert not api_client.is_local("https://api.example.com")
 
 
 def test_api_url_comes_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:

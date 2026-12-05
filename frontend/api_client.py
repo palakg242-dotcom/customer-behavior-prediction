@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 from typing import Any
+from urllib.parse import urlparse
 
 DEFAULT_API_URL = "http://127.0.0.1:8000"
 _TIMEOUT_SECONDS = 120.0
@@ -21,10 +22,21 @@ def api_url() -> str:
     return os.environ.get("API_URL", DEFAULT_API_URL).rstrip("/")
 
 
-def _new_session() -> Any:
-    import httpx  # imported here so the helpers can be tested without it
+def is_local(url: str) -> bool:
+    """True if the URL points to this computer (localhost, 127.0.0.1 or ::1)."""
+    host = urlparse(url).hostname or ""
+    return host in {"localhost", "127.0.0.1", "::1"}
 
-    return httpx.Client(timeout=_TIMEOUT_SECONDS, trust_env=False)
+
+def _new_session(url: str) -> Any:
+    try:
+        import httpx  # imported here so the helpers can be tested without it
+    except ImportError as exc:
+        raise ApiError(
+            "The `httpx` package is missing. Install it with `uv pip install httpx`."
+        ) from exc
+    # A proxy configured in Windows must not be used for an API on this computer.
+    return httpx.Client(timeout=_TIMEOUT_SECONDS, trust_env=not is_local(url))
 
 
 def error_message(response: Any) -> str:
@@ -44,13 +56,13 @@ def error_message(response: Any) -> str:
 def _request(method: str, path: str, base_url: str | None, session: Any, **kwargs: Any) -> Any:
     url = f"{(base_url or api_url()).rstrip('/')}{path}"
     own_session = session is None
-    client = session if session is not None else _new_session()
+    client = session if session is not None else _new_session(url)
     try:
         response = getattr(client, method)(url, **kwargs)
     except Exception as exc:
         raise ApiError(
-            f"Cannot reach the API at {url}. Start it in another terminal with "
-            "`uvicorn api.main:app` and try again."
+            f"Cannot reach the API at {url} ({type(exc).__name__}: {exc}). Start it in another "
+            "terminal with `uvicorn api.main:app` and try again."
         ) from exc
     finally:
         if own_session and hasattr(client, "close"):
