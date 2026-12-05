@@ -24,7 +24,7 @@ def api_url() -> str:
 def _new_session() -> Any:
     import httpx  # imported here so the helpers can be tested without it
 
-    return httpx.Client(timeout=_TIMEOUT_SECONDS)
+    return httpx.Client(timeout=_TIMEOUT_SECONDS, trust_env=False)
 
 
 def error_message(response: Any) -> str:
@@ -47,9 +47,7 @@ def _request(method: str, path: str, base_url: str | None, session: Any, **kwarg
     client = session if session is not None else _new_session()
     try:
         response = getattr(client, method)(url, **kwargs)
-    except (
-        Exception
-    ) as exc:
+    except Exception as exc:
         raise ApiError(
             f"Cannot reach the API at {url}. Start it in another terminal with "
             "`uvicorn api.main:app` and try again."
