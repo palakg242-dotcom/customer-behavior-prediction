@@ -1,0 +1,77 @@
+# Whole stack:  docker compose up --build
+#   API docs   http://localhost:8000/docs
+#   Dashboard  http://localhost:8501
+# Stop it:      docker compose down      (add -v to delete the database as well)
+
+x-database-url: &database-url postgresql+psycopg2://vantara:${POSTGRES_PASSWORD:-vantara_dev_password}@db:5432/vantara
+
+x-app: &app
+  build: .
+  image: vantara-app:latest
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: vantara
+      POSTGRES_USER: vantara
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vantara_dev_password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vantara -d vantara"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # One-off job: fills the database from the scored customers, then exits.
+  loader:
+    <<: *app
+    command: ["python", "-m", "api.load_db"]
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *app
+    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      DATABASE_URL: *database-url
+    ports:
+      - "8000:8000"
+    depends_on:
+      loader:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  dashboard:
+    <<: *app
+    command:
+      - streamlit
+      - run
+      - frontend/dashboard.py
+      - --server.port=8501
+      - --server.address=0.0.0.0
+      - --server.headless=true
+    environment:
+      DATABASE_URL: *database-url
+      API_URL: http://api:8000
+      STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+    ports:
+      - "8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:

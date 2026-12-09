@@ -24,3 +24,5 @@ data/interim/*
 .ipynb_checkpoints/
 
 *.db
+
+.env

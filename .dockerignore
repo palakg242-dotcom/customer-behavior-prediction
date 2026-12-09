@@ -1,0 +1,18 @@
+# Keep the image small and keep secrets and local files out of it.
+.git
+.venv
+.env
+**/__pycache__
+.pytest_cache
+.ruff_cache
+.coverage
+notebooks
+tests
+*.ipynb
+data/raw
+data/interim
+data/processed/*.db
+docs/*
+!docs/test_results.json
+models_artifacts/*
+!models_artifacts/xgboost.joblib
