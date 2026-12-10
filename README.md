@@ -355,3 +355,7 @@ Database schema (ER diagram):
 End-to-end workflow:
 
 ![Workflow](docs/workflow.png)
+
+## Recorded walkthrough
+
+Video walkthrough of the Docker start-up, dashboard, API and results: PASTE-LINK-HEREhttps://drive.google.com/file/d/1qfGlgSTL_QbfmriWUkskt8CgDuQdcLZc/view?usp=drive_link
