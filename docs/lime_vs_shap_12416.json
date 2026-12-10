@@ -1,0 +1,76 @@
+{
+  "customer_id": 12416,
+  "model": "xgboost",
+  "churn_probability": 0.7631,
+  "lime": [
+    {
+      "feature": "recency_days",
+      "rule": "recency_days > 323.00",
+      "weight": 0.0964,
+      "effect": "raises"
+    },
+    {
+      "feature": "engagement_score",
+      "rule": "engagement_score <= 28.28",
+      "weight": 0.0895,
+      "effect": "raises"
+    },
+    {
+      "feature": "seasonal_concentration",
+      "rule": "0.50 < seasonal_concentration <= 1.00",
+      "weight": 0.028,
+      "effect": "raises"
+    },
+    {
+      "feature": "clv_historical",
+      "rule": "clv_historical <= 315.49",
+      "weight": 0.0115,
+      "effect": "raises"
+    },
+    {
+      "feature": "cat_share_stationery_cards",
+      "rule": "cat_share_stationery_cards <= 0.00",
+      "weight": 0.009,
+      "effect": "raises"
+    },
+    {
+      "feature": "gap_variance",
+      "rule": "gap_variance <= 0.00",
+      "weight": -0.0055,
+      "effect": "lowers"
+    }
+  ],
+  "shap": [
+    {
+      "feature": "recency_days",
+      "shap": 0.37380000948905945
+    },
+    {
+      "feature": "engagement_score",
+      "shap": 0.3418999910354614
+    },
+    {
+      "feature": "seasonal_concentration",
+      "shap": 0.0851999968290329
+    },
+    {
+      "feature": "clv_historical",
+      "shap": 0.0215000007301569
+    },
+    {
+      "feature": "cat_share_stationery_cards",
+      "shap": 0.02070000022649765
+    },
+    {
+      "feature": "frequency",
+      "shap": 0.01940000057220459
+    }
+  ],
+  "features_in_both": [
+    "cat_share_stationery_cards",
+    "clv_historical",
+    "engagement_score",
+    "recency_days",
+    "seasonal_concentration"
+  ]
+}

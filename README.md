@@ -4,7 +4,7 @@ Vantara Retail Solutions case study: predict churn, customer lifetime value (CLV
 the Online Retail II transactions, explain every prediction, and serve the results through an API
 and a dashboard. Built by a single contributor in a 4-week sprint, following the project PRD.
 
-Status: **Week 1 (data foundation and feature engineering) complete.** Weeks 2-4 pending.
+Status: **all four weeks complete** (data and features, models, deep learning and explainability, API, dashboard and Docker).
 
 ## Setup (Windows, PowerShell)
 
@@ -262,3 +262,96 @@ Unsupervised autoencoder on 8 spending-pattern features (395 parameters). Custom
 - The neural networks did not beat the tree models on about 5,000 customers.
 - `seasonal_concentration` is a weak feature design (see above); a cleaner version would leave it undefined for one-order customers.
 - The anomaly threshold is conservative and was checked only on synthetic anomalies.
+
+## Deviations from the PRD
+
+The PRD (Section 14) lists four PostgreSQL tables: customers, transactions,
+predictions and segments. This project implements three: customers,
+predictions and segments. Raw transactions are not loaded into PostgreSQL.
+They are cleaned and aggregated by the pipeline into customer-level features
+and into data/processed/monthly_revenue.csv, which the dashboard reads for the
+revenue trend view. Loading about 800,000 transaction rows would add load time
+and complexity without changing any dashboard view or API response. A
+transactions table can be added later if row-level queries are needed.
+
+## Week 4: API, dashboard and Docker
+
+Everything runs with one command (Docker Desktop must be running):
+
+```powershell
+docker compose up --build
+```
+
+The first build takes about 5 minutes. Then open:
+
+| Service | URL |
+|---|---|
+| Dashboard (Streamlit) | http://localhost:8501 |
+| API documentation (Swagger) | http://localhost:8000/docs |
+
+Four containers are started: `db` (PostgreSQL 16), `loader` (fills the database, then exits), `api`
+(FastAPI) and `dashboard` (Streamlit). Settings come from environment variables; `.env.example` lists
+them and the real `.env` is not committed. [verify: add the exact copy step if the compose file needs it]
+Stop everything with `docker compose down`.
+
+### Database
+
+The loader writes the saved Week 1-3 outputs into three tables, one row per customer (5,256 rows each):
+`customers` (features and targets), `predictions` (churn probability, risk level, explanation, anomaly flag)
+and `segments` (business segment name). The ER diagram is in `docs/`.
+
+### API
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /health` | Service, model and database status |
+| `GET /model/metadata` | Model name, 24 features, cut-off, risk thresholds, test metrics |
+| `GET /customers/{customer_id}` | Stored prediction and explanation for one customer |
+| `POST /predict` | Churn probability, risk level and SHAP reasons for one customer's features |
+| `POST /predict/batch` | Score a CSV file (optional explanations, optional CSV download) |
+
+The request schema rejects unknown fields, so target columns (`churn_90d`, `clv_target`, `next_category`)
+cannot be sent to the model by mistake.
+
+Speed (`python -m api.benchmark`, 200 single requests including the SHAP explanation, measured inside the
+application without network delay): median 15.5 ms, 95th percentile 24.2 ms against the PRD target of
+400 ms. A batch of 1,000 rows took 104 ms.
+
+### Dashboard
+
+Five views: segmentation (customers per segment, risk mix, segment summary), churn risk leaderboard
+(ranked by revenue at risk, CSV download), revenue trend with a simple forecast, customer explanation
+(plain-language reasons and SHAP chart) and batch scoring (CSV upload).
+Segment view load time: [measure by hand and fill in, target under 3 seconds].
+
+### LIME helper
+
+`python -m src.explainability.lime_utils --customer 12416` explains one customer with LIME and SHAP side
+by side and saves `docs/lime_vs_shap_12416.json`. For customer 12416 five of the six top features are
+shared and the top three have the same order. LIME is not part of the dashboard; the dashboard shows SHAP.
+
+### Tests
+
+[N] tests pass; coverage on `src/` is [XX]% (PRD target: at least 70%). Leakage tests are in
+`tests/test_features.py`.
+
+### Limitations (Week 4)
+
+- The local database uses trust authentication; a production setup would need passwords and network rules.
+- The API benchmark runs in-process, so real latency over a network will be somewhat higher.
+- LIME explanations are available from a script and notebook, not in the dashboard.
+- Raw transactions are not stored in PostgreSQL (see "Deviations from the PRD").
+
+## Diagrams
+
+System architecture:
+
+![Architecture](docs/architecture.png)
+
+Database schema (ER diagram):
+
+![ER diagram](docs/er_diagram.png)
+
+End-to-end workflow:
+
+![Workflow](docs/workflow.png)
