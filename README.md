@@ -358,4 +358,5 @@ End-to-end workflow:
 
 ## Recorded walkthrough
 
-Video walkthrough of the Docker start-up, dashboard, API and results: PASTE-LINK-HEREhttps://drive.google.com/file/d/1qfGlgSTL_QbfmriWUkskt8CgDuQdcLZc/view?usp=drive_link
+Video walkthrough of the Docker start-up, dashboard, API and results: PASTE-LINK-HERE https://drive.google.com/file/d/1qfGlgSTL_QbfmriWUkskt8CgDuQdcLZc/view?usp=drive_link
+
