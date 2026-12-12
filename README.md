@@ -358,5 +358,5 @@ End-to-end workflow:
 
 ## Recorded walkthrough
 
-Video walkthrough of the Docker start-up, dashboard, API and results: PASTE-LINK-HERE https://drive.google.com/file/d/1qfGlgSTL_QbfmriWUkskt8CgDuQdcLZc/view?usp=drive_link
+Video walkthrough of the Docker start-up, dashboard, API and results: Copying it is optional: without a .env file the compose file uses a development password. To choose your own, run "copy .env.example .env" and edit the password before the first start. If you change the password after the database was created, run "docker compose down -v" first (this deletes the stored data; the loader recreates it). https://drive.google.com/file/d/1qfGlgSTL_QbfmriWUkskt8CgDuQdcLZc/view?usp=drive_link
 
